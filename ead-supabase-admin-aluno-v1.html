@@ -1,0 +1,682 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="light">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Plataforma EAD • Admin & Aluno (Supabase)</title>
+<!-- Supabase v2 UMD -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  /* ===== Paleta & Layout ===== */
+  :root, :root[data-theme='light']{
+    --bg:#f6f8fc; --paper:#ffffff; --ink:#17223b; --muted:#6b7a90; --line:#e6ebf2;
+    --primary:#0ea5a4; --primary-2:#7bd7d6; --primary-3:#e6fbfb;
+    --accent:#2563eb; --accent-2:#eaf0ff; --ok:#22c55e; --warn:#f59e0b; --danger:#ef4444;
+    --shadow:0 10px 30px rgba(3,20,60,.08)
+  }
+  :root[data-theme='dark']{
+    --bg:#0b1222; --paper:#0f172a; --ink:#e6e7eb; --muted:#9aa7be; --line:#1d263a;
+    --primary:#5be4e2; --primary-3:#142028; --accent:#90b4ff; --accent-2:#16203a;
+    --ok:#34d399; --warn:#fbbf24; --danger:#f87171; --shadow:0 10px 30px rgba(0,0,0,.4)
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,Segoe UI,Roboto,Arial}
+  a{color:var(--accent);text-decoration:none}
+  .wrap{max-width:1200px;margin:20px auto 120px;padding:0 16px}
+  header.top{position:sticky;top:0;z-index:30;backdrop-filter:saturate(120%) blur(10px);background:color-mix(in srgb,var(--bg) 82%,transparent);border-bottom:1px solid var(--line)}
+  .top-inner{max-width:1200px;margin:0 auto;padding:10px 16px;display:grid;grid-template-columns:auto 1fr auto auto;gap:8px;align-items:center}
+  .brand{display:flex;gap:10px;align-items:center;font-weight:800}
+  .logo{width:28px;height:28px;border-radius:8px;background:linear-gradient(135deg,var(--primary),var(--accent));box-shadow:var(--shadow)}
+  .btn{display:inline-flex;gap:8px;align-items:center;padding:9px 14px;border-radius:12px;border:1px solid transparent;background:var(--primary);color:#fff;font-weight:700;box-shadow:var(--shadow);cursor:pointer}
+  .btn.ghost{background:var(--primary-3);color:var(--primary)}
+  .btn.muted{background:var(--paper);color:var(--ink);border:1px solid var(--line)}
+  .btn.warn{background:var(--warn)} .btn.danger{background:var(--danger)} .btn.ok{background:var(--ok)}
+  input[type=text],input[type=email],input[type=password],input[type=url],input[type=search],select,textarea{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--paper);color:var(--ink)}
+  textarea{min-height:110px;resize:vertical}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px}
+  .card{background:var(--paper);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);overflow:hidden}
+  .card .hd{display:flex;gap:8px;align-items:center;padding:12px 14px;border-bottom:1px solid var(--line)}
+  .card .bd{padding:12px 14px;display:grid;gap:10px}
+  .row{display:flex;gap:8px;flex-wrap:wrap}
+  .sp{flex:1}
+  .chip{padding:8px 12px;border-radius:999px;border:1px solid var(--line);background:var(--paper)}
+  .tabs{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+  .tabs .active{background:var(--accent-2);color:var(--accent);border-color:var(--accent)}
+  .sidebar{position:sticky;top:76px;align-self:start;border:1px solid var(--line);background:var(--paper);border-radius:16px;box-shadow:var(--shadow);padding:8px 8px;max-height:calc(100dvh - 120px);overflow:auto}
+  .lesson{display:flex;gap:8px;align-items:center;padding:8px;border-radius:12px;border:1px solid transparent;cursor:pointer}
+  .lesson.active{background:var(--accent-2);border-color:var(--accent)}
+  .lesson .status{font-size:12px;padding:2px 8px;border-radius:999px;background:var(--primary-3);color:var(--primary)}
+  .bar{height:10px;background:var(--line);border-radius:999px;overflow:hidden}
+  .bar>i{display:block;height:100%;width:0;background:var(--ok)}
+  .empty{text-align:center;color:var(--muted);padding:42px 0;border:2px dashed var(--line);border-radius:16px}
+  dialog{border:0;border-radius:16px;background:var(--paper);color:var(--ink);box-shadow:var(--shadow);width:min(920px,96vw)}
+  .dlg-h{padding:14px 16px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:8px}
+  .dlg-c{padding:16px;display:grid;gap:12px}
+  .dlg-a{padding:12px 16px 16px;border-top:1px solid var(--line);display:flex;gap:8px}
+  .thumb{aspect-ratio:16/9;display:grid;place-items:center;background:linear-gradient(180deg,var(--primary-3),transparent);border-bottom:1px solid var(--line);font-size:56px}
+  .note{color:var(--muted);font-size:12px}
+  footer.fx{position:fixed;right:12px;bottom:12px;display:flex;gap:8px;z-index:50}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="top-inner">
+    <div class="brand"><div class="logo" aria-hidden="true"></div><span>EAD • Supabase</span></div>
+    <input id="q" type="search" placeholder="Buscar cursos / módulos / aulas" />
+    <div class="row">
+      <button class="btn ghost" id="btnTheme" title="Tema">🌓</button>
+      <button class="btn" id="btnAuth">Entrar / Registrar</button>
+      <button class="btn ok" id="btnLogout" hidden>Sair</button>
+    </div>
+  </div>
+</header>
+
+<main class="wrap" id="app">
+  <!-- Navegação de contexto -->
+  <section class="tabs" id="nav">
+    <button class="chip active" data-view="aluno">🎓 Área do Aluno</button>
+    <button class="chip" data-view="admin">🛠️ Área do Admin</button>
+    <span class="sp"></span>
+    <span id="who" class="chip" title="Usuário logado" hidden></span>
+  </section>
+
+  <!-- ===== ÁREA DO ALUNO ===== -->
+  <section id="viewAluno">
+    <div class="grid" id="alunoCursos"></div>
+    <div id="alunoEmpty" class="empty" hidden>Você ainda não está matriculado em nenhum curso.</div>
+
+    <!-- Player de Curso/Aulas -->
+    <dialog id="courseDlg">
+      <div class="dlg-h"><strong id="cTitle">Curso</strong><span class="sp"></span><button class="btn muted" onclick="courseDlg.close()">Fechar</button></div>
+      <div class="dlg-c">
+        <div class="row" style="gap:16px">
+          <aside class="sidebar" style="min-width:290px">
+            <div id="modList"></div>
+          </aside>
+          <div class="sp" id="lessonPane">
+            <div class="card">
+              <div class="hd"><strong id="lTitle">Selecione uma aula</strong><span class="sp"></span><span id="lType" class="chip">—</span></div>
+              <div class="bd" id="lContent">
+                <div class="empty">Escolha uma aula na lista ao lado para começar.</div>
+              </div>
+            </div>
+            <div class="row" style="margin-top:8px">
+              <button class="btn ok" id="btnDone" disabled>Marcar como concluída</button>
+              <span class="sp"></span>
+              <div style="min-width:260px">
+                <div class="note">Progresso do curso</div>
+                <div class="bar"><i id="progressBar" style="width:0%"></i></div>
+                <div class="note"><span id="progressText">0%</span> concluído</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </dialog>
+  </section>
+
+  <!-- ===== ÁREA DO ADMIN ===== -->
+  <section id="viewAdmin" hidden>
+    <div class="row" style="margin-bottom:8px">
+      <button class="btn" id="btnNewCourse">＋ Novo Curso</button>
+      <button class="btn" id="btnReloadAdmin">↻ Atualizar</button>
+      <span class="sp"></span>
+      <button class="btn ghost" id="btnEnroll">👥 Matricular Aluno</button>
+      <button class="btn ghost" id="btnStudents">👤 Alunos</button>
+    </div>
+    <div class="grid" id="adminCursos"></div>
+    <div id="adminEmpty" class="empty" hidden>Nenhum curso cadastrado.</div>
+  </section>
+</main>
+
+<!-- ===== Dialogs (Admin) ===== -->
+<dialog id="dlgCourse">
+  <div class="dlg-h"><strong id="dlgCourseTitle">Curso</strong><span class="sp"></span><button class="btn muted" onclick="dlgCourse.close()">Fechar</button></div>
+  <div class="dlg-c">
+    <div class="row">
+      <div style="flex:2">
+        <label>Título</label>
+        <input id="courseTitle" type="text" placeholder="Ex.: Pós em Feridas Complexas" />
+      </div>
+      <div style="flex:3">
+        <label>Descrição</label>
+        <input id="courseDesc" type="text" placeholder="Breve descrição" />
+      </div>
+    </div>
+    <div class="row">
+      <div class="sp">
+        <label>URL da capa (Storage ou externa)</label>
+        <input id="courseCover" type="url" placeholder="https://…" />
+        <div class="note">Você pode enviar uma imagem para o Storage no diálogo de Aulas (abaixo) e colar a URL aqui.</div>
+      </div>
+    </div>
+    <div id="modWrap"></div>
+    <div class="note">Use os botões abaixo para adicionar módulos e aulas.</div>
+  </div>
+  <div class="dlg-a">
+    <button class="btn" id="btnAddModule">＋ Módulo</button>
+    <span class="sp"></span>
+    <button class="btn ok" id="btnSaveCourse">Salvar</button>
+    <button class="btn danger" id="btnDelCourse" hidden>Excluir</button>
+  </div>
+</dialog>
+
+<dialog id="dlgLesson">
+  <div class="dlg-h"><strong id="dlgLessonTitle">Aula</strong><span class="sp"></span><button class="btn muted" onclick="dlgLesson.close()">Fechar</button></div>
+  <div class="dlg-c">
+    <div class="row">
+      <div style="flex:2">
+        <label>Título</label>
+        <input id="lTitleIn" type="text" />
+      </div>
+      <div style="flex:1">
+        <label>Tipo</label>
+        <select id="lTypeIn">
+          <option value="video">Vídeo</option>
+          <option value="audio">Áudio</option>
+          <option value="text">Texto</option>
+          <option value="pdf">PDF</option>
+        </select>
+      </div>
+      <div style="width:120px">
+        <label>Ordem</label>
+        <input id="lOrderIn" type="text" placeholder="1,2,3…" />
+      </div>
+    </div>
+    <div id="textAreaWrap" hidden>
+      <label>Conteúdo (para aulas de Texto)</label>
+      <textarea id="lTextIn" placeholder="Cole seu conteúdo…"></textarea>
+    </div>
+    <div id="fileAreaWrap">
+      <label>Arquivo (vídeo, áudio ou PDF)</label>
+      <input id="lFileIn" type="file" accept="video/*,audio/*,application/pdf" />
+      <div class="row">
+        <div class="sp">
+          <label>URL (alternativa ou após upload)</label>
+          <input id="lUrlIn" type="url" placeholder="https://…" />
+          <div class="note">Se enviar arquivo, o sistema fará upload para o Storage (bucket configurado) e preencherá a URL assinada automaticamente.</div>
+        </div>
+        <button class="btn" id="btnUpload">⬆️ Enviar</button>
+      </div>
+      <div class="bar" id="upBar" hidden><i id="upProg" style="width:0%"></i></div>
+    </div>
+  </div>
+  <div class="dlg-a">
+    <button class="btn ok" id="btnSaveLesson">Salvar aula</button>
+    <button class="btn danger" id="btnDelLesson" hidden>Excluir aula</button>
+  </div>
+</dialog>
+
+<!-- ===== Autenticação ===== -->
+<dialog id="authDlg">
+  <div class="dlg-h"><strong>Entrar ou Registrar</strong><span class="sp"></span><button class="btn muted" onclick="authDlg.close()">Fechar</button></div>
+  <div class="dlg-c">
+    <div class="row">
+      <div class="sp">
+        <label>E-mail</label>
+        <input id="aEmail" type="email" placeholder="voce@exemplo.com" />
+      </div>
+      <div class="sp">
+        <label>Senha</label>
+        <input id="aPass" type="password" placeholder="••••••••" />
+      </div>
+    </div>
+    <div class="row">
+      <button class="btn" id="btnDoLogin">Entrar</button>
+      <button class="btn ghost" id="btnDoSignup">Registrar</button>
+    </div>
+    <div class="note">Após registrar, um registro será criado em <b>profiles</b> com <code>role='student'</code> por padrão. Altere para <code>'admin'</code> direto no banco ou usando um painel.</div>
+  </div>
+</dialog>
+
+<!-- ===== Config ===== -->
+<footer class="fx">
+  <button class="btn ghost" id="btnCfg">⚙️ Config</button>
+  <button class="btn muted" id="btnHelp">❔ Ajuda</button>
+</footer>
+
+<dialog id="cfgDlg">
+  <div class="dlg-h"><strong>Configuração • Supabase</strong><span class="sp"></span><button class="btn muted" onclick="cfgDlg.close()">Fechar</button></div>
+  <div class="dlg-c">
+    <p class="note"><b>Cole</b> sua URL e ANON KEY. Esses dados ficam no <i>localStorage</i>.</p>
+    <label>SUPABASE_URL</label>
+    <input id="cUrl" type="text" placeholder="https://xxxxx.supabase.co" />
+    <label>SUPABASE_ANON_KEY</label>
+    <input id="cKey" type="text" placeholder="eyJhbGciOiJI…" />
+    <label>Bucket (Storage)</label>
+    <input id="cBucket" type="text" value="ead" />
+    <label>URL expira (segundos) para links assinados</label>
+    <input id="cExp" type="text" value="3600" />
+    <div class="note">Para produção, deixe o bucket <b>privado</b> e use URLs <b>assinadas</b>.</div>
+    <details>
+      <summary>📄 Abrir Script SQL (Schema + RLS)</summary>
+      <pre id="sql" style="white-space:pre-wrap;font-size:12px;background:var(--paper);border:1px solid var(--line);padding:10px;border-radius:8px;max-height:40dvh;overflow:auto">-- === SCHEMA • Plataforma EAD (Supabase) ===
+-- Habilite a extensão para UUIDs, se necessário
+create extension if not exists "pgcrypto";
+
+-- PERFIS (papéis)
+create table if not exists public.profiles (
+  id uuid primary key references auth.users on delete cascade,
+  email text unique,
+  role text check (role in ('admin','student')) default 'student',
+  created_at timestamp with time zone default now()
+);
+
+create or replace function public.handle_new_user()
+returns trigger as $$
+begin
+  insert into public.profiles (id, email, role)
+  values (new.id, new.email, coalesce((select 'student'), 'student'))
+  on conflict (id) do nothing;
+  return new;
+end;
+$$ language plpgsql security definer;
+
+create trigger on_auth_user_created
+  after insert on auth.users for each row execute procedure public.handle_new_user();
+
+-- CURSOS
+create table if not exists public.courses (
+  id uuid primary key default gen_random_uuid(),
+  created_at timestamptz default now(),
+  title text not null,
+  description text,
+  cover_image_url text
+);
+
+-- MÓDULOS
+create table if not exists public.modules (
+  id uuid primary key default gen_random_uuid(),
+  created_at timestamptz default now(),
+  course_id uuid not null references public.courses(id) on delete cascade,
+  title text not null,
+  "order" int
+);
+
+-- AULAS
+create type if not exists lesson_type as enum ('video','audio','text','pdf');
+create table if not exists public.lessons (
+  id uuid primary key default gen_random_uuid(),
+  created_at timestamptz default now(),
+  module_id uuid not null references public.modules(id) on delete cascade,
+  title text not null,
+  type lesson_type not null,
+  content_url text,
+  text_content text,
+  "order" int
+);
+
+-- MATRÍCULAS
+create table if not exists public.enrollments (
+  id uuid primary key default gen_random_uuid(),
+  created_at timestamptz default now(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  course_id uuid not null references public.courses(id) on delete cascade,
+  unique (user_id, course_id)
+);
+
+-- PROGRESSO
+create table if not exists public.progress (
+  id uuid primary key default gen_random_uuid(),
+  created_at timestamptz default now(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  lesson_id uuid not null references public.lessons(id) on delete cascade,
+  completed_at timestamptz not null default now(),
+  unique (user_id, lesson_id)
+);
+
+-- ===== RLS =====
+alter table public.courses enable row level security;
+alter table public.modules enable row level security;
+alter table public.lessons enable row level security;
+alter table public.enrollments enable row level security;
+alter table public.progress enable row level security;
+alter table public.profiles enable row level security;
+
+-- Helper: é admin?
+create or replace function public.is_admin(uid uuid)
+returns boolean language sql stable as $$
+  select exists(
+    select 1 from public.profiles p where p.id = uid and p.role = 'admin'
+  );
+$$;
+
+-- PROFILES
+create policy "profiles self read" on public.profiles
+  for select using (auth.uid() = id or public.is_admin(auth.uid()));
+create policy "profiles admin write" on public.profiles
+  for all using (public.is_admin(auth.uid()));
+
+-- COURSES
+create policy "courses admin all" on public.courses
+  for all using (public.is_admin(auth.uid())) with check (public.is_admin(auth.uid()));
+create policy "courses enrolled read" on public.courses
+  for select using (
+    public.is_admin(auth.uid()) or exists (
+      select 1 from public.enrollments e
+      where e.course_id = id and e.user_id = auth.uid()
+    )
+  );
+
+-- MODULES
+create policy "modules admin all" on public.modules
+  for all using (public.is_admin(auth.uid())) with check (public.is_admin(auth.uid()));
+create policy "modules enrolled read" on public.modules
+  for select using (
+    public.is_admin(auth.uid()) or exists (
+      select 1 from public.enrollments e
+      where e.course_id = modules.course_id and e.user_id = auth.uid()
+    )
+  );
+
+-- LESSONS
+create policy "lessons admin all" on public.lessons
+  for all using (public.is_admin(auth.uid())) with check (public.is_admin(auth.uid()));
+create policy "lessons enrolled read" on public.lessons
+  for select using (
+    public.is_admin(auth.uid()) or exists (
+      select 1 from public.enrollments e
+      join public.modules m on m.id = lessons.module_id
+      where e.course_id = m.course_id and e.user_id = auth.uid()
+    )
+  );
+
+-- ENROLLMENTS
+create policy "enr admin all" on public.enrollments
+  for all using (public.is_admin(auth.uid())) with check (public.is_admin(auth.uid()));
+create policy "enr self read" on public.enrollments
+  for select using (user_id = auth.uid() or public.is_admin(auth.uid()));
+
+-- PROGRESS
+create policy "prog self read" on public.progress
+  for select using (user_id = auth.uid() or public.is_admin(auth.uid()));
+create policy "prog self write" on public.progress
+  for insert with check (user_id = auth.uid());
+create policy "prog self update" on public.progress
+  for update using (user_id = auth.uid());
+
+-- STORAGE: use bucket PRIVADO e gere URLs assinadas no app.
+-- Índices úteis
+create index if not exists modules_by_course on public.modules(course_id, "order");
+create index if not exists lessons_by_module on public.lessons(module_id, "order");
+create index if not exists progress_by_user on public.progress(user_id);
+</pre>
+    </details>
+  </div>
+  <div class="dlg-a">
+    <button class="btn ok" id="btnCfgSave">Salvar Config</button>
+  </div>
+</dialog>
+
+<script>
+/* ===== Utilitários ===== */
+const $ = s => document.querySelector(s);
+const $$ = s => Array.from(document.querySelectorAll(s));
+const themeKey = 'ead_theme', cfgKey = 'ead_cfg';
+function applyTheme(t){ document.documentElement.setAttribute('data-theme', t); localStorage.setItem(themeKey,t); }
+function toggleTheme(){ const cur=localStorage.getItem(themeKey)||'light'; applyTheme(cur==='light'?'dark':'light'); }
+applyTheme(localStorage.getItem(themeKey)||'light');
+
+function getCfg(){ try{return JSON.parse(localStorage.getItem(cfgKey))||{}}catch{return{}} }
+function setCfg(o){ localStorage.setItem(cfgKey, JSON.stringify(o)); }
+function loadCfg(){ const c=getCfg(); $('#cUrl').value=c.url||''; $('#cKey').value=c.key||''; $('#cBucket').value=c.bucket||'ead'; $('#cExp').value=c.exp||3600; }
+function saveCfg(){ setCfg({ url:$('#cUrl').value.trim(), key:$('#cKey').value.trim(), bucket:$('#cBucket').value.trim()||'ead', exp:parseInt($('#cExp').value||'3600',10) }); alert('Config salva.'); }
+
+$('#btnCfg').onclick=()=>{ loadCfg(); cfgDlg.showModal(); };
+$('#btnCfgSave').onclick=saveCfg;
+$('#btnHelp').onclick=()=>alert(`Guia rápido:\n1) Rode o SQL (Config → Script SQL).\n2) Crie bucket PRIVADO (ex.: ead).\n3) Cole URL e ANON KEY em Config.\n4) Registre-se/entre. Ajuste o seu profile para role='admin' quando necessário.\n5) Admin: crie cursos/módulos/aulas.\n6) Matricule alunos.\n7) Aluno: consuma conteúdo com URL assinada.`);
+$('#btnTheme').onclick=toggleTheme;
+
+/* ===== Supabase Client ===== */
+function sb(){ const c=getCfg(); if(!c.url||!c.key) throw new Error('Configure URL e ANON KEY.'); return window.supabase.createClient(c.url,c.key); }
+async function signedUrl(path){ const c=getCfg(); const { data, error } = await sb().storage.from(c.bucket||'ead').createSignedUrl(path, c.exp||3600); if(error) throw error; return data.signedUrl; }
+
+/* ===== Estado ===== */
+let user=null, profile=null; let cache={ courses:[], modules:[], lessons:[], enrolls:[], progress:[] };
+
+/* ===== Autenticação ===== */
+$('#btnAuth').onclick=()=>authDlg.showModal();
+$('#btnLogout').onclick=async()=>{ await sb().auth.signOut(); user=null; profile=null; syncAuthUI(); await boot(); };
+$('#btnDoLogin').onclick=async()=>{
+  try{ const { data, error } = await sb().auth.signInWithPassword({ email:$('#aEmail').value.trim(), password:$('#aPass').value }); if(error) throw error; user=data.user; authDlg.close(); await fetchProfile(); syncAuthUI(); await boot(); }catch(e){ alert('Falha ao entrar: '+e.message); }
+};
+$('#btnDoSignup').onclick=async()=>{
+  try{ const { data, error } = await sb().auth.signUp({ email:$('#aEmail').value.trim(), password:$('#aPass').value }); if(error) throw error; user=data.user; alert('Registrado! Confirme o e-mail se exigido.'); authDlg.close(); await fetchProfile(); syncAuthUI(); await boot(); }catch(e){ alert('Falha ao registrar: '+e.message); }
+};
+
+async function fetchProfile(){ const { data } = await sb().from('profiles').select('*').eq('id', (await sb().auth.getUser()).data.user?.id).maybeSingle(); profile=data||null; }
+function syncAuthUI(){ const who=$('#who'); if(user){ who.hidden=false; who.textContent = `${profile?.role||'student'} • ${user.email}`; $('#btnAuth').hidden=true; $('#btnLogout').hidden=false; } else { who.hidden=true; $('#btnAuth').hidden=false; $('#btnLogout').hidden=true; }
+  // Bloqueio Admin tab se não for admin
+  const isAdmin = profile?.role === 'admin';
+  $$('[data-view="admin"]').forEach(b=>{ b.disabled=!isAdmin; b.title=isAdmin?"Área do Admin":"Área do Admin (restrita)"; });
+  if(!isAdmin) showView('aluno');
+}
+
+/* ===== Navegação entre visões ===== */
+$('#nav').addEventListener('click',e=>{ const b=e.target.closest('[data-view]'); if(!b) return; $$('#nav .chip').forEach(x=>x.classList.remove('active')); b.classList.add('active'); showView(b.dataset.view); });
+function showView(v){ $('#viewAluno').hidden = v!=='aluno'; $('#viewAdmin').hidden = v!=='admin'; }
+
+/* ===== ADMIN ===== */
+$('#btnNewCourse').onclick=()=>openCourse();
+$('#btnReloadAdmin').onclick=loadAdmin();
+$('#btnEnroll').onclick=async()=>{
+  if(profile?.role!=='admin') return alert('Acesso negado');
+  const email = prompt('E-mail do aluno para matricular?'); if(!email) return;
+  // Resolve user_id pelo e-mail
+  const { data: p } = await sb().from('profiles').select('id').eq('email', email).maybeSingle();
+  if(!p) return alert('Usuário não encontrado. Peça para registrar-se.');
+  const courseId = prompt('ID do curso para matrícula? (clique em um cartão de curso para copiar)');
+  if(!courseId) return;
+  const { error } = await sb().from('enrollments').insert({ user_id: p.id, course_id: courseId });
+  if(error) return alert('Erro: '+error.message);
+  alert('Aluno matriculado!');
+};
+$('#btnStudents').onclick=async()=>{
+  const { data } = await sb().from('profiles').select('email, role, id').order('email');
+  alert((data||[]).map(x=>`${x.email} — ${x.role} — ${x.id}`).join('\n')||'Nenhum.');
+};
+
+function courseCard(c){
+  const cover = c.cover_image_url? `<img src="${c.cover_image_url}" alt="capa" style="width:100%;height:160px;object-fit:cover;border-bottom:1px solid var(--line)">` : `<div class='thumb'>🎓</div>`;
+  return `<article class="card"><div class="hd"><strong>${c.title}</strong><span class="sp"></span><code style="font-size:12px">${c.id}</code></div>${cover}<div class="bd"><div>${c.description||''}</div><div class="row"><button class="btn" onclick="openCourse('${c.id}')">Editar</button><button class="btn danger" onclick="delCourse('${c.id}')">Excluir</button></div></div></article>`;
+}
+
+async function loadAdmin(){
+  if(profile?.role!=='admin'){ $('#adminCursos').innerHTML=''; $('#adminEmpty').hidden=false; return; }
+  const { data: courses } = await sb().from('courses').select('*').order('created_at',{ascending:false});
+  cache.courses = courses||[];
+  const grid=$('#adminCursos'); grid.innerHTML = (cache.courses||[]).map(courseCard).join('');
+  $('#adminEmpty').hidden = (cache.courses||[]).length>0;
+}
+
+let editingCourse=null; let bufferMods=[]; // [{id?, title, order, lessons:[{...}]}]
+function modBlock(m, idx){
+  const lessons = (m.lessons||[]).sort((a,b)=> (a.order||0)-(b.order||0)).map(ls=>
+    `<div class='card' style='margin:8px 0'>
+      <div class='hd'><strong>${ls.title}</strong><span class='sp'></span><small>${ls.type||'-'}</small></div>
+      <div class='bd row'>
+        <button class='btn' onclick="openLesson(${idx}, '${ls.id||''}')">Editar aula</button>
+        <button class='btn danger' onclick="delLesson(${idx}, '${ls.id||''}')">Excluir aula</button>
+      </div>
+    </div>`).join('');
+  return `<div class='card' style='margin:12px 0'>
+    <div class='hd'><strong>Módulo ${idx+1} — ${m.title||''}</strong><span class='sp'></span><button class='btn ghost' onclick='addLesson(${idx})'>＋ Aula</button></div>
+    <div class='bd'>${lessons||'<div class="empty">Sem aulas</div>'}</div>
+  </div>`;
+}
+function renderMods(){ $('#modWrap').innerHTML = bufferMods.map(modBlock).join(''); }
+
+async function openCourse(id){
+  editingCourse = id||null; bufferMods=[]; $('#dlgCourseTitle').textContent = id? 'Editar Curso' : 'Novo Curso';
+  $('#courseTitle').value=''; $('#courseDesc').value=''; $('#courseCover').value=''; $('#btnDelCourse').hidden=!id;
+  if(id){
+    const { data: course } = await sb().from('courses').select('*').eq('id', id).maybeSingle();
+    const { data: modules } = await sb().from('modules').select('*').eq('course_id', id).order('order');
+    const moduleIds = (modules||[]).map(m=>m.id);
+    const { data: lessons } = await sb().from('lessons').select('*').in('module_id', moduleIds.length?moduleIds:['00000000-0000-0000-0000-000000000000']).order('order');
+    $('#courseTitle').value = course?.title||''; $('#courseDesc').value = course?.description||''; $('#courseCover').value = course?.cover_image_url||'';
+    bufferMods = (modules||[]).map(m=>({ id:m.id, title:m.title, order:m.order, lessons:(lessons||[]).filter(l=>l.module_id===m.id) }));
+  }
+  renderMods(); dlgCourse.showModal();
+}
+
+$('#btnAddModule').onclick=()=>{ bufferMods.push({ title: prompt('Título do módulo?')||'Módulo', order: (bufferMods.length+1), lessons: [] }); renderMods(); };
+$('#btnSaveCourse').onclick=saveCourse;
+$('#btnDelCourse').onclick=async()=>{ if(!editingCourse) return; if(!confirm('Excluir curso e todo o conteúdo?')) return; await sb().from('courses').delete().eq('id', editingCourse); dlgCourse.close(); await loadAdmin(); };
+
+async function saveCourse(){
+  const title=$('#courseTitle').value.trim(); if(!title) return alert('Informe um título.');
+  const payload={ title, description:$('#courseDesc').value.trim(), cover_image_url:$('#courseCover').value.trim()||null };
+  if(!editingCourse){
+    const { data, error } = await sb().from('courses').insert(payload).select('id').single(); if(error) return alert(error.message); editingCourse=data.id;
+  }else{ const { error } = await sb().from('courses').update(payload).eq('id', editingCourse); if(error) return alert(error.message); }
+  // Upsert módulos
+  for(const [idx,m] of bufferMods.entries()){
+    const mp={ title:m.title, order: idx+1, course_id: editingCourse };
+    if(!m.id){ const { data } = await sb().from('modules').insert(mp).select('id').single(); m.id=data.id; }
+    else { await sb().from('modules').update(mp).eq('id', m.id); }
+    // Aulas
+    for(const [j,ls] of (m.lessons||[]).entries()){
+      const lp={ module_id: m.id, title: ls.title, type: ls.type, content_url: ls.content_url||null, text_content: ls.text_content||null, order: j+1 };
+      if(!ls.id){ const { data } = await sb().from('lessons').insert(lp).select('id').single(); ls.id=data.id; }
+      else { await sb().from('lessons').update(lp).eq('id', ls.id); }
+    }
+  }
+  alert('Curso salvo.'); await loadAdmin();
+}
+
+function addLesson(modIdx){ openLesson(modIdx); }
+let editingLesson={ modIdx:null, id:null };
+function openLesson(modIdx, lessonId){ editingLesson={ modIdx, id: lessonId||null };
+  const m = bufferMods[modIdx]; const ls = (m.lessons||[]).find(x=>x.id===lessonId)||{};
+  $('#dlgLessonTitle').textContent = lessonId? 'Editar Aula' : 'Nova Aula';
+  $('#lTitleIn').value = ls.title||''; $('#lTypeIn').value = ls.type||'video'; $('#lOrderIn').value = (ls.order||'');
+  $('#lTextIn').value = ls.text_content||''; $('#lUrlIn').value = ls.content_url||'';
+  toggleLessonFields(); dlgLesson.showModal();
+}
+function toggleLessonFields(){ const t=$('#lTypeIn').value; $('#textAreaWrap').hidden = (t!=='text'); $('#fileAreaWrap').hidden = (t==='text'); }
+$('#lTypeIn').addEventListener('change',toggleLessonFields);
+
+$('#btnUpload').onclick=async()=>{
+  try{
+    const f=$('#lFileIn').files?.[0]; if(!f) return alert('Escolha um arquivo.');
+    const bucket=(getCfg().bucket||'ead'); const path=`${Date.now()}-${crypto.randomUUID()}-${f.name}`.replace(/\s+/g,'_');
+    $('#upBar').hidden=false; $('#upProg').style.width='10%';
+    const { error } = await sb().storage.from(bucket).upload(path, f, { upsert:false }); if(error) throw error;
+    $('#upProg').style.width='70%';
+    const url = await signedUrl(path); $('#lUrlIn').value = url; $('#upProg').style.width='100%'; setTimeout(()=>$('#upBar').hidden=true, 500);
+  }catch(e){ alert('Falha no upload: '+e.message); $('#upBar').hidden=true; }
+};
+
+$('#btnSaveLesson').onclick=()=>{
+  const m = bufferMods[editingLesson.modIdx]; if(!m) return;
+  const ls = editingLesson.id? (m.lessons||[]).find(x=>x.id===editingLesson.id) : { };
+  const t=$('#lTypeIn').value;
+  ls.title=$('#lTitleIn').value.trim()||'Aula';
+  ls.type=t; ls.order=parseInt($('#lOrderIn').value||'0',10)||null;
+  if(t==='text'){ ls.text_content=$('#lTextIn').value; ls.content_url=null; }
+  else { ls.text_content=null; ls.content_url=$('#lUrlIn').value.trim()||null; }
+  if(!editingLesson.id){ m.lessons = m.lessons||[]; m.lessons.push(ls); }
+  renderMods(); dlgLesson.close();
+};
+$('#btnDelLesson').onclick=async()=>{
+  const m = bufferMods[editingLesson.modIdx]; if(!m||!editingLesson.id) return; if(!confirm('Excluir aula definitivamente?')) return;
+  await sb().from('lessons').delete().eq('id', editingLesson.id); m.lessons = (m.lessons||[]).filter(x=>x.id!==editingLesson.id); renderMods(); dlgLesson.close();
+};
+
+async function delCourse(id){ if(!confirm('Excluir curso?')) return; await sb().from('courses').delete().eq('id', id); await loadAdmin(); }
+
+/* ===== ALUNO ===== */
+function courseCardAluno(c){
+  const cover = c.cover_image_url? `<img src="${c.cover_image_url}" alt="capa" style="width:100%;height:160px;object-fit:cover;border-bottom:1px solid var(--line)">` : `<div class='thumb'>🎓</div>`;
+  return `<article class="card"><div class="hd"><strong>${c.title}</strong><span class="sp"></span></div>${cover}<div class="bd"><div>${c.description||''}</div><div class="row"><button class="btn" onclick="openCoursePlayer('${c.id}')">Abrir curso</button></div></div></article>`;
+}
+
+async function loadAluno(){
+  if(!user){ $('#alunoCursos').innerHTML=''; $('#alunoEmpty').hidden=false; return; }
+  const { data: enr } = await sb().from('enrollments').select('course_id').eq('user_id', user.id);
+  const ids = (enr||[]).map(x=>x.course_id);
+  if(!ids.length){ $('#alunoCursos').innerHTML=''; $('#alunoEmpty').hidden=false; return; }
+  const { data: courses } = await sb().from('courses').select('*').in('id', ids).order('created_at',{ascending:false});
+  $('#alunoCursos').innerHTML = (courses||[]).map(courseCardAluno).join('');
+  $('#alunoEmpty').hidden = (courses||[]).length>0;
+}
+
+let currentCourse=null, modCache=[]; let lessonList=[]; let doneSet=new Set();
+async function openCoursePlayer(courseId){
+  currentCourse = courseId; $('#cTitle').textContent='Curso'; $('#lContent').innerHTML='<div class="empty">Carregando…</div>';
+  const { data: course } = await sb().from('courses').select('*').eq('id', courseId).maybeSingle(); $('#cTitle').textContent = course?.title || 'Curso';
+  const { data: modules } = await sb().from('modules').select('*').eq('course_id', courseId).order('order');
+  const modIds = (modules||[]).map(m=>m.id);
+  const { data: lessons } = await sb().from('lessons').select('*').in('module_id', modIds.length?modIds:['00000000-0000-0000-0000-000000000000']).order('order');
+  const { data: prog } = await sb().from('progress').select('lesson_id').eq('user_id', user.id);
+  doneSet = new Set((prog||[]).map(x=>x.lesson_id));
+  modCache = (modules||[]).map(m=>({ ...m, lessons:(lessons||[]).filter(l=>l.module_id===m.id) }));
+  lessonList = (lessons||[]);
+  renderSidebar(); updateProgress(); courseDlg.showModal();
+}
+
+function renderSidebar(){
+  const el=$('#modList'); el.innerHTML='';
+  for(const m of modCache){
+    const head = document.createElement('div'); head.className='row'; head.style.cssText='padding:8px 8px 0 8px;align-items:center'; head.innerHTML=`<strong>${m.title}</strong><span class='sp'></span>`; el.appendChild(head);
+    for(const ls of (m.lessons||[])){
+      const a=document.createElement('div'); a.className='lesson'; a.innerHTML=`<span>${icon(ls.type)}</span><div class='sp'>${ls.title}</div><span class='status'>${doneSet.has(ls.id)?'Concluída':'Pendente'}</span>`;
+      a.onclick=()=>openLessonPlayer(ls); el.appendChild(a);
+    }
+  }
+}
+
+function icon(t){ return t==='audio'?'🎧':(t==='text'?'📝':(t==='pdf'?'📄':'🎬')); }
+
+async function openLessonPlayer(ls){
+  $('#lTitle').textContent = ls.title; $('#lType').textContent = ls.type;
+  const pane=$('#lContent'); pane.innerHTML='';
+  if(ls.type==='text'){
+    const d=document.createElement('div'); d.style.whiteSpace='pre-wrap'; d.textContent = ls.text_content||''; pane.appendChild(d);
+  }else if(ls.type==='audio'){
+    const a=document.createElement('audio'); a.controls=true; a.src = ls.content_url; pane.appendChild(a);
+  }else if(ls.type==='video'){
+    const v=document.createElement('video'); v.controls=true; v.playsInline=true; v.src = ls.content_url; pane.appendChild(v);
+  }else if(ls.type==='pdf'){
+    const em=document.createElement('embed'); em.type='application/pdf'; em.style.width='100%'; em.style.height='70dvh'; em.src = ls.content_url; pane.appendChild(em);
+  }
+  $('#btnDone').disabled=false; $('#btnDone').onclick=()=>markDone(ls);
+}
+
+async function markDone(ls){
+  try{
+    const { error } = await sb().from('progress').insert({ user_id: user.id, lesson_id: ls.id });
+    if(error && !String(error.message).includes('duplicate')) throw error;
+    doneSet.add(ls.id); renderSidebar(); updateProgress();
+  }catch(e){ alert('Erro ao salvar progresso: '+e.message); }
+}
+
+function updateProgress(){
+  const total = lessonList.length || 1; const done = Array.from(doneSet).length; const pct = Math.round((done/total)*100);
+  $('#progressBar').style.width = pct+'%'; $('#progressText').textContent = pct+'%';
+}
+
+/* ===== Busca Global ===== */
+$('#q').addEventListener('input', async (e)=>{
+  const q=e.target.value.trim(); if(!q){ if(!$('#viewAdmin').hidden) await loadAdmin(); if(!$('#viewAluno').hidden) await loadAluno(); return; }
+  // Busca em cursos
+  const { data: cs } = await sb().from('courses').select('*').ilike('title', `%${q}%`);
+  if(!$('#viewAdmin').hidden){ $('#adminCursos').innerHTML = (cs||[]).map(courseCard).join(''); $('#adminEmpty').hidden = (cs||[]).length>0; }
+  if(!$('#viewAluno').hidden){ $('#alunoCursos').innerHTML = (cs||[]).map(courseCardAluno).join(''); $('#alunoEmpty').hidden = (cs||[]).length>0; }
+});
+
+/* ===== Boot ===== */
+async function boot(){
+  try{
+    const ses = await sb().auth.getSession(); user = ses.data.session?.user||null; if(user) await fetchProfile();
+    syncAuthUI(); await Promise.all([ loadAdmin(), loadAluno() ]);
+  }catch(e){ console.warn(e); }
+}
+
+window.addEventListener('DOMContentLoaded', boot);
+</script>
+</body>
+</html>
